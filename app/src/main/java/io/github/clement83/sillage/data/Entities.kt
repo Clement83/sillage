@@ -104,17 +104,30 @@ data class KeyMomentEntity(
     val type: String? = null,
 )
 
-/** A track imported from a GPX / KML / KMZ file, to follow while recording (#1742). */
-@Entity(tableName = "imported_track")
+/**
+ * A track to follow while recording: imported from a GPX / KML / KMZ file (#1742), a route found on the
+ * map (#1733), or a ride recorded in Sillage (#1803).
+ */
+@Entity(tableName = "imported_track", indices = [Index(value = ["recording_id"], unique = true)])
 data class ImportedTrackEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    /** When it was imported; for a recorded ride, when the ride started. The Tracks screen sorts on it. */
     @ColumnInfo(name = "imported_at") val importedAt: Long,
     @ColumnInfo(name = "distance_m") val distanceM: Double,
     @ColumnInfo(name = "elevation_gain_m") val elevationGainM: Double,
     @ColumnInfo(name = "point_count") val pointCount: Int,
     /** Route of a singletrack outing ([OutingEntity.id]): not listed with the user's own imports. */
     @ColumnInfo(name = "outing_id") val outingId: Long? = null,
+    /**
+     * Ride it was made from ([RecordingEntity.id]), so that a ride gives one track only. Not a foreign
+     * key: the track is the user's own copy and outlives the ride.
+     */
+    @ColumnInfo(name = "recording_id") val recordingId: Long? = null,
+    /** Hearted: listed first. */
+    @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
+    /** Moved to the hidden section at the bottom of the list. */
+    @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
 )
 
 /**
@@ -190,7 +203,8 @@ data class ImportedWaypointEntity(
     val alt: Double?,
 )
 
-enum class ZoneKind { REGION, OUTING }
+/** A region's map, an outing's corridor, or a region's routing data (BRouter segments, #1733). */
+enum class ZoneKind { REGION, OUTING, ROUTING }
 
 enum class ZoneState { QUEUED, DOWNLOADING, READY, FAILED }
 
@@ -214,6 +228,8 @@ data class OfflineZoneEntity(
     @ColumnInfo(name = "total_tiles") val totalTiles: Int = 0,
     val bytes: Long = 0,
     val error: String? = null,
+    /** BRouter segments this zone needs (#1733), comma-separated names such as `E5_N40`. */
+    @ColumnInfo(defaultValue = "") val segments: String = "",
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )

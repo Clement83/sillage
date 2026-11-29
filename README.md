@@ -42,4 +42,26 @@ your singletrack server.
 
 ## License
 
-[GNU AGPL v3](LICENSE) or later.
+Copyright © 2026 Clement83 and the Sillage contributors.
+
+Sillage is free software: you can redistribute it and/or modify it under the terms of the
+[GNU Affero General Public License](LICENSE) as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version (`AGPL-3.0-or-later`).
+
+Sillage is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [LICENSE](LICENSE) for
+more details.
+
+### Third-party components
+
+These keep their own licenses, all compatible with the AGPL:
+
+| Component | Where | License |
+|---|---|---|
+| [BRouter](https://github.com/abrensch/brouter) routing engine v1.7.10 | `brouter/`, `app/src/main/assets/brouter/lookups.dat` | MIT, © BRouter contributors ([`brouter/LICENSE`](brouter/LICENSE)) |
+| Routing profile, derived from BRouter's `mtb.brf` | `app/src/main/assets/brouter/singletrack.brf` | MIT, © BRouter contributors |
+| [Barlow](https://github.com/jpt/barlow) font, outlined in the wordmark | `design/icon/` | SIL OFL 1.1 ([`design/icon/OFL-Barlow.txt`](design/icon/OFL-Barlow.txt)) |
+| `ux-writing` agent skill (development tooling, not shipped in the app) | `.claude/skills/ux-writing/` | MIT, © 2026 Christopher Greer ([`LICENSE`](.claude/skills/ux-writing/LICENSE)) |
+
+Libraries pulled by Gradle (AndroidX, Jetpack Compose, MapLibre Native, ZXing, OkHttp, kotlinx) are
+under the Apache 2.0 or BSD licenses. Map tiles and data are covered in [Map data](#map-data).

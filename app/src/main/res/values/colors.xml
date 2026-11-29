@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="window_background">#FFF7F8F3</color>
-    <color name="launcher_background">#FF1F5134</color>
+    <!-- The logo (#1806): its dark slate, its off-white trail and pines, its orange pin. -->
+    <color name="logo_background">#FF181C1D</color>
+    <color name="logo_ink">#FFF4F1EA</color>
+    <color name="logo_pin">#FFF7751F</color>
 </resources>

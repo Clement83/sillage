@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +34,7 @@ import io.github.clement83.sillage.singletrack.SingletrackLink
 import io.github.clement83.sillage.singletrack.webUrl
 import io.github.clement83.sillage.ui.appContainer
 import io.github.clement83.sillage.ui.openInBrowser
+import io.github.clement83.sillage.ui.components.SillageLoader
 
 /** Opens a scanned or tapped outing link: fetch, save, then hand over to the outing screen (#1727). */
 @Composable
@@ -60,7 +61,7 @@ fun OpenLinkScreen(link: SingletrackLink, onOpened: (Long) -> Unit, onBack: () -
         ) {
             when (val r = result) {
                 null -> {
-                    CircularProgressIndicator()
+                    SillageLoader(Modifier.size(72.dp))
                     Text(stringResource(R.string.open_loading))
                 }
                 else -> {

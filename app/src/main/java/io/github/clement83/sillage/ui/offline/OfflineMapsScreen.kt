@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,7 +16,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +49,7 @@ import io.github.clement83.sillage.offline.CatalogState
 import io.github.clement83.sillage.offline.OfflineMaps
 import io.github.clement83.sillage.offline.OfflineRegion
 import io.github.clement83.sillage.ui.appContainer
+import io.github.clement83.sillage.ui.components.SillageLoader
 import kotlinx.coroutines.launch
 
 /** Offline maps (#1729): what is on the phone, what the server offers, and how to download. */
@@ -66,6 +67,7 @@ fun OfflineMapsScreen(onBack: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var used by remember { mutableLongStateOf(0L) }
     var toDownload by remember { mutableStateOf<OfflineRegion?>(null) }
+    var toDownloadRouting by remember { mutableStateOf<OfflineRegion?>(null) }
     var toDelete by remember { mutableStateOf<OfflineZoneEntity?>(null) }
 
     LaunchedEffect(attempt) {
@@ -109,7 +111,7 @@ fun OfflineMapsScreen(onBack: () -> Unit) {
 
             Text(stringResource(R.string.offline_regions), style = MaterialTheme.typography.titleSmall)
             when (val c = catalog) {
-                null -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                null -> SillageLoader(Modifier.align(Alignment.CenterHorizontally).size(48.dp))
                 CatalogState.NoAccount -> Text(stringResource(R.string.offline_error_account), style = MaterialTheme.typography.bodyMedium)
                 CatalogState.Unreachable -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.offline_unreachable), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -121,21 +123,20 @@ fun OfflineMapsScreen(onBack: () -> Unit) {
                         Text(stringResource(R.string.offline_none_offered), style = MaterialTheme.typography.bodyMedium)
                     }
                     regions.forEach { region ->
-                        val have = zones.any { it.kind == ZoneKind.REGION && it.regionId == region.id && it.server == c.server }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(region.name, style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    Formatter.formatShortFileSize(context, region.pmtilesSize),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fun has(kind: ZoneKind) = zones.any { it.kind == kind && it.regionId == region.id && it.server == c.server }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(region.name, style = MaterialTheme.typography.bodyLarge)
+                            RegionPart(
+                                label = stringResource(R.string.offline_map, Formatter.formatShortFileSize(context, region.pmtilesSize)),
+                                downloadable = !has(ZoneKind.REGION),
+                                onDownload = { toDownload = region },
+                            )
+                            if (region.segments.isNotEmpty()) {
+                                RegionPart(
+                                    label = stringResource(R.string.offline_routing, Formatter.formatShortFileSize(context, region.segments.sumOf { it.size })),
+                                    downloadable = !has(ZoneKind.ROUTING),
+                                    onDownload = { toDownloadRouting = region },
                                 )
-                            }
-                            if (!have) {
-                                OutlinedButton(onClick = { toDownload = region }) {
-                                    Icon(Icons.Outlined.Download, contentDescription = null)
-                                    Text(stringResource(R.string.offline_download), Modifier.padding(start = 6.dp))
-                                }
                             }
                         }
                     }
@@ -165,6 +166,19 @@ fun OfflineMapsScreen(onBack: () -> Unit) {
             onDismiss = { toDownload = null },
         )
     }
+    toDownloadRouting?.let { region ->
+        val name = stringResource(R.string.offline_routing, region.name)
+        DownloadDialog(
+            name = name,
+            wifiOnly = !mobileData,
+            estimate = { maps.estimateRouting(region) },
+            onConfirm = {
+                toDownloadRouting = null
+                ready?.let { r -> scope.launch { maps.downloadRouting(r.server, region, name) } }
+            },
+            onDismiss = { toDownloadRouting = null },
+        )
+    }
     toDelete?.let { zone ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
@@ -177,6 +191,25 @@ fun OfflineMapsScreen(onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** One thing a region offers (its map, its routes): size, and Download if not on the phone yet. */
+@Composable
+private fun RegionPart(label: String, downloadable: Boolean, onDownload: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        if (downloadable) {
+            OutlinedButton(onClick = onDownload) {
+                Icon(Icons.Outlined.Download, contentDescription = null)
+                Text(stringResource(R.string.offline_download), Modifier.padding(start = 6.dp))
+            }
+        }
     }
 }
 
@@ -253,7 +286,7 @@ fun DownloadDialog(name: String, wifiOnly: Boolean, estimate: suspend () -> Long
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    measuring -> CircularProgressIndicator()
+                    measuring -> SillageLoader()
                     size != null -> Text(stringResource(R.string.offline_confirm_size, Formatter.formatShortFileSize(context, size!!)))
                 }
                 if (wifiOnly) Text(stringResource(R.string.offline_confirm_wifi))

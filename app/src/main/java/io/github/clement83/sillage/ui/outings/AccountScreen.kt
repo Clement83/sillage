@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,7 +17,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +43,7 @@ import io.github.clement83.sillage.R
 import io.github.clement83.sillage.singletrack.ApiResult
 import io.github.clement83.sillage.ui.Format
 import io.github.clement83.sillage.ui.appContainer
+import io.github.clement83.sillage.ui.components.SillageLoader
 import kotlinx.coroutines.launch
 
 /** Length of singletrack's pairing codes (#1720). */
@@ -74,7 +75,7 @@ fun AccountScreen(qrServer: String?, qrCode: String?, onBack: () -> Unit, onScan
             busy = false
             when (r) {
                 is ApiResult.Ok -> {
-                    // The paired server is the app's server too (Réglages show it).
+                    // The paired server is the app's server too (Settings show it).
                     container.settings.setServerUrl(server)
                     onPaired()
                 }
@@ -105,7 +106,7 @@ fun AccountScreen(qrServer: String?, qrCode: String?, onBack: () -> Unit, onScan
             val paired = account
             if (paired != null) {
                 Text(
-                    stringResource(R.string.account_paired, paired.server, Format.dateTime(paired.pairedAt)),
+                    stringResource(R.string.account_paired, Format.dateTime(paired.pairedAt)),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 OutlinedButton(onClick = { confirmUnpair = true }) { Text(stringResource(R.string.account_unpair)) }
@@ -141,7 +142,7 @@ fun AccountScreen(qrServer: String?, qrCode: String?, onBack: () -> Unit, onScan
                         Text(stringResource(R.string.account_pair))
                     }
                     if (busy) {
-                        CircularProgressIndicator(Modifier.padding(4.dp))
+                        SillageLoader(Modifier.size(36.dp))
                         Text(stringResource(R.string.account_pairing))
                     }
                 }

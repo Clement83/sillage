@@ -184,7 +184,7 @@ fun TrackDetailScreen(trackId: Long, onBack: () -> Unit, onFollow: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.track_delete_title)) },
-            text = { Text(stringResource(R.string.track_delete_body)) },
+            text = { Text(stringResource(if (track?.recordingId != null) R.string.track_delete_body_ride else R.string.track_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
