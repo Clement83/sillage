@@ -80,6 +80,7 @@ import org.maplibre.android.location.engine.LocationEngineRequest
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 /** OpenTopoMap's most detailed level: trails and contour lines are readable. */
@@ -149,6 +150,14 @@ fun MapScreen(onRecordingFinished: (Long) -> Unit, lockedMode: Boolean = false) 
     }
 
     LaunchedEffect(mapView) {
+        // The launch cover waits for a full frame of the styled map, not for the empty view (#1805).
+        mapView.addOnDidFinishRenderingFrameListener(object : MapView.OnDidFinishRenderingFrameListener {
+            override fun onDidFinishRenderingFrame(fully: Boolean, frameEncodingTime: Double, frameRenderingTime: Double) {
+                if (!fully || style == null) return
+                container.mapDrawn.value = true
+                mapView.removeOnDidFinishRenderingFrameListener(this)
+            }
+        })
         val m = mapView.awaitMap()
         m.cameraPosition = CameraPosition.Builder().target(LatLng(camera[0], camera[1])).zoom(camera[2]).build()
         // The bottom row of buttons would hide the map credits: keep them reachable above it.

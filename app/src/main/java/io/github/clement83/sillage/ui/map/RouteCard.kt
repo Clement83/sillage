@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import io.github.clement83.sillage.R
 import io.github.clement83.sillage.routing.Route
 import io.github.clement83.sillage.ui.Format
+import io.github.clement83.sillage.ui.components.SillageLoader
 
 /** What the map shows for the point tapped (#1733). */
 sealed interface RouteUi {
@@ -39,7 +39,7 @@ fun RouteCard(state: RouteUi, onFollow: () -> Unit, onClose: () -> Unit, modifie
     Card(modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (state == RouteUi.Computing) {
-                CircularProgressIndicator(Modifier.padding(end = 12.dp).size(20.dp), strokeWidth = 2.dp)
+                SillageLoader(Modifier.padding(end = 12.dp).size(28.dp))
             }
             Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
                 Text(

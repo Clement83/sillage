@@ -7,11 +7,15 @@ import io.github.clement83.sillage.geo.CleanTrack
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -71,7 +75,12 @@ import io.github.clement83.sillage.map.awaitStyle
 import io.github.clement83.sillage.map.rememberMapView
 import io.github.clement83.sillage.ui.Format
 import io.github.clement83.sillage.ui.appContainer
+import io.github.clement83.sillage.geo.RideSummary
+import io.github.clement83.sillage.ui.components.ElevationProfile
+import io.github.clement83.sillage.ui.components.RideDetailsRow
 import io.github.clement83.sillage.ui.components.TrackStatsRow
+import io.github.clement83.sillage.ui.components.SillageLoader
+import io.github.clement83.sillage.recording.rawSegments
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.android.maps.Style
@@ -90,8 +99,15 @@ fun RecordingDetailScreen(recordingId: Long, onBack: () -> Unit) {
     // The clean track (#1795) is shown and exported; the raw fixes stay one tick away in the export menu.
     val smooth by appContainer().settings.smoothTrack.collectAsStateWithLifecycle(initialValue = true)
     val container = appContainer()
-    val shown by produceState(segments, segments, smooth) {
+    // Null until the points are read and cleaned: the map shows the loader meanwhile (#1805).
+    var loaded by remember { mutableStateOf(false) }
+    val shown by produceState<List<List<Fix>>?>(null, segments, smooth, loaded) {
+        if (!loaded) return@produceState
         value = if (smooth) withContext(Dispatchers.Default) { CleanTrack(container::trailSnapper).feed(segments) } else segments
+    }
+    // Profile, moving time and descent (#1804): from the recorded fixes, like the stored climb.
+    val summary by produceState<RideSummary?>(null, segments) {
+        value = if (segments.isEmpty()) null else withContext(Dispatchers.Default) { RideSummary.of(segments) }
     }
     var exportRaw by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -111,7 +127,7 @@ fun RecordingDetailScreen(recordingId: Long, onBack: () -> Unit) {
         val track = ExportTrack(
             name = name,
             startedAt = rec.startedAt,
-            segments = if (exportRaw) segments else shown,
+            segments = if (exportRaw) segments else shown.orEmpty(),
             waypoints = moments.mapIndexed { i, m ->
                 ExportWaypoint(m.time, m.lat, m.lon, m.alt, m.label ?: defaultMomentName.format(i + 1))
             },
@@ -152,7 +168,8 @@ fun RecordingDetailScreen(recordingId: Long, onBack: () -> Unit) {
 
     // Reload when the last batch lands (the screen can open while the recorder is still saving).
     LaunchedEffect(recordingId, recording?.pointCount) {
-        segments = dao.points(recordingId).groupBy { it.segment }.toSortedMap().values.map { seg -> seg.map { it.toFix() } }
+        segments = dao.rawSegments(recordingId)
+        loaded = true
     }
 
     val mapView = rememberMapView()
@@ -175,58 +192,71 @@ fun RecordingDetailScreen(recordingId: Long, onBack: () -> Unit) {
     }
     LaunchedEffect(style, shown) {
         val s = style ?: return@LaunchedEffect
-        TrackLayers.setSegments(s, TRACK_SOURCE, shown)
-        TrackLayers.fit(mapView.awaitMap(), shown, paddingPx)
+        val track = shown ?: return@LaunchedEffect
+        TrackLayers.setSegments(s, TRACK_SOURCE, track)
+        TrackLayers.fit(mapView.awaitMap(), track, paddingPx)
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-            }
-            Text(
-                recording?.let { it.title ?: Format.dateTime(it.startedAt) }.orEmpty(),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            MapLibreView(mapView, Modifier.fillMaxSize())
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-        }
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            recording?.let { TrackStatsRow(it.activeMs, it.distanceM, it.elevationGainM) }
-            recording?.let { RideUploadCard(it) }
-            recording?.let { SoloOutingCard(it) }
-            if (moments.isNotEmpty()) {
-                HorizontalDivider()
-                Text(stringResource(R.string.key_moments_title), style = MaterialTheme.typography.titleMedium)
-                moments.forEachIndexed { index, moment ->
-                    KeyMomentRow(
-                        name = moment.label ?: stringResource(R.string.key_moment_default_name, index + 1),
-                        time = Format.timeOfDay(moment.time),
-                        onRename = { renaming = moment },
-                        onDelete = { scope.launch { dao.deleteKeyMoment(moment.id) } },
-                    )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The details scroll under the map, which keeps at least 45 % of the screen.
+        val detailsMaxHeight = maxHeight * 0.55f
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
-                HorizontalDivider()
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                ExportMenu(
-                    enabled = recording != null && segments.isNotEmpty(),
-                    raw = if (smooth) exportRaw else null,
-                    onRawChange = { exportRaw = it },
-                    onShare = ::share,
-                    onSave = ::save,
+                Text(
+                    recording?.let { it.title ?: Format.dateTime(it.startedAt) }.orEmpty(),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
-                OutlinedButton(onClick = { confirmDelete = true }) {
-                    Icon(Icons.Outlined.Delete, contentDescription = null)
-                    Text(stringResource(R.string.recording_delete), Modifier.padding(start = 8.dp))
+            }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                MapLibreView(mapView, Modifier.fillMaxSize())
+                if (shown == null) SillageLoader(Modifier.align(Alignment.Center).size(72.dp))
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+            }
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = detailsMaxHeight).verticalScroll(rememberScrollState()).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                recording?.let { TrackStatsRow(it.activeMs, it.distanceM, it.elevationGainM) }
+                val details = summary
+                recording?.let { rec ->
+                    details?.let { RideDetailsRow(it.averageSpeed(rec.distanceM), it.movingMs, it.elevationLossM) }
+                }
+                details?.profile?.takeIf { it.size >= 2 }?.let {
+                    ElevationProfile(it, markerDistanceM = null, modifier = Modifier.fillMaxWidth().height(96.dp))
+                }
+                recording?.let { RideUploadCard(it) }
+                recording?.let { SoloOutingCard(it) }
+                if (moments.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text(stringResource(R.string.key_moments_title), style = MaterialTheme.typography.titleMedium)
+                    moments.forEachIndexed { index, moment ->
+                        KeyMomentRow(
+                            name = moment.label ?: stringResource(R.string.key_moment_default_name, index + 1),
+                            time = Format.timeOfDay(moment.time),
+                            onRename = { renaming = moment },
+                            onDelete = { scope.launch { dao.deleteKeyMoment(moment.id) } },
+                        )
+                    }
+                    HorizontalDivider()
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    ExportMenu(
+                        enabled = recording != null && segments.isNotEmpty(),
+                        raw = if (smooth) exportRaw else null,
+                        onRawChange = { exportRaw = it },
+                        onShare = ::share,
+                        onSave = ::save,
+                    )
+                    OutlinedButton(onClick = { confirmDelete = true }) {
+                        Icon(Icons.Outlined.Delete, contentDescription = null)
+                        Text(stringResource(R.string.recording_delete), Modifier.padding(start = 8.dp))
+                    }
                 }
             }
         }

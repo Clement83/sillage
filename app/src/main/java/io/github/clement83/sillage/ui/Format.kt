@@ -18,6 +18,10 @@ object Format {
 
     fun elevation(metres: Double): String = "${metres.roundToLong()} m"
 
+    /** "14.2 km/h" from metres per second, with the locale's decimal separator. */
+    fun speed(metresPerSecond: Double, locale: Locale = Locale.getDefault()): String =
+        String.format(locale, "%.1f km/h", metresPerSecond * 3.6)
+
     /** "4:05" under an hour, "1:04:05" above. */
     fun duration(ms: Long): String {
         val total = (ms / 1000).coerceAtLeast(0)

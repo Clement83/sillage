@@ -19,8 +19,8 @@ import io.github.clement83.sillage.data.UploadState
 import io.github.clement83.sillage.export.ExportTrack
 import io.github.clement83.sillage.export.ExportWaypoint
 import io.github.clement83.sillage.export.TrackExport
-import io.github.clement83.sillage.geo.CleanTrack
 import io.github.clement83.sillage.geo.TrailSnapper
+import io.github.clement83.sillage.recording.segments
 import io.github.clement83.sillage.settings.SettingsRepository
 import kotlinx.coroutines.flow.first
 import java.text.DateFormat
@@ -164,9 +164,7 @@ class RideUploads(
     }
 
     private suspend fun gpx(recording: RecordingEntity): String {
-        val raw = recordings.points(recording.id).groupBy { it.segment }.toSortedMap().values
-            .map { seg -> seg.map { it.toFix() } }
-        val segments = if (settings.smoothTrack.first()) CleanTrack(trails).feed(raw) else raw
+        val segments = recordings.segments(recording.id, settings.smoothTrack.first(), trails)
         val defaultName = context.getString(R.string.key_moment_default_name)
         val outingTitle = recording.outingId?.let { outings.get(it) }?.title
         return TrackExport.gpx(

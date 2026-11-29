@@ -34,6 +34,9 @@
     <string name="stat_time">Time</string>
     <string name="stat_distance">Distance</string>
     <string name="stat_climb">Climb</string>
+    <string name="stat_average">Average</string>
+    <string name="stat_moving">Moving</string>
+    <string name="stat_descent">Descent</string>
     <string name="recording_start">Record</string>
     <string name="recording_pause">Pause</string>
     <string name="recording_resume">Resume</string>
@@ -80,8 +83,13 @@
     <string name="settings_lockscreen_title">Lock screen</string>
     <string name="settings_lockscreen_switch">Show the map while recording</string>
     <string name="nav_tracks">Tracks</string>
-    <string name="tracks_title">Imported tracks</string>
-    <string name="tracks_empty">No tracks yet. Import a GPX or KML file, or share one to Sillage.</string>
+    <string name="tracks_title">Tracks</string>
+    <string name="tracks_empty">No tracks yet. Record a ride or import a GPX or KML file.</string>
+    <string name="tracks_hidden">Hidden (%1$d)</string>
+    <string name="track_favorite">Add to favorites</string>
+    <string name="track_unfavorite">Remove from favorites</string>
+    <string name="track_hide">Hide track</string>
+    <string name="track_unhide">Show track</string>
     <string name="tracks_import">Import</string>
     <string name="import_done">Track imported</string>
     <string name="import_error_too_large">This file is too large (20 MB max).</string>
@@ -93,6 +101,7 @@
     <string name="rename">Rename</string>
     <string name="track_delete_title">Delete this track?</string>
     <string name="track_delete_body">The original file is kept.</string>
+    <string name="track_delete_body_ride">Your ride stays in your history.</string>
     <string name="profile_none">No altitude in this file: no elevation profile.</string>
     <string name="scan_hint">Point at the QR code of an outing or of your singletrack account.</string>
     <string name="scan_camera_denied">To scan, allow the camera in settings.</string>

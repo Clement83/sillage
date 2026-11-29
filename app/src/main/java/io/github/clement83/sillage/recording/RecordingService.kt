@@ -35,6 +35,7 @@ import io.github.clement83.sillage.geo.Fix
 import io.github.clement83.sillage.geo.FixFilter
 import io.github.clement83.sillage.geo.OffTrackDetector
 import io.github.clement83.sillage.geo.TrackStats
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -237,9 +238,11 @@ class RecordingService : LifecycleService() {
         flush(endedAt = lastFix?.time ?: System.currentTimeMillis())
         if (pointCount == 0) {
             dao.delete(rec.id)
-        } else if (rec.outingId != null) {
+        } else {
+            // Followable again from the Tracks screen (#1803).
+            container.appScope.launch(Dispatchers.IO) { container.rideTracks.add(rec.id) }
             // Ridden on a singletrack outing: sent by itself with a paired account (#1731).
-            container.appScope.launch { container.rides.autoSend(rec.id) }
+            if (rec.outingId != null) container.appScope.launch { container.rides.autoSend(rec.id) }
         }
         recording = null
         shutdown()

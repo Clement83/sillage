@@ -30,7 +30,7 @@ interface ImportedTrackDao {
         return id
     }
 
-    /** The user's own imports; outing routes are reached through their outing. */
+    /** The user's own tracks; outing routes are reached through their outing. */
     @Query("SELECT * FROM imported_track WHERE outing_id IS NULL ORDER BY imported_at DESC")
     fun observeAll(): Flow<List<ImportedTrackEntity>>
 
@@ -45,6 +45,15 @@ interface ImportedTrackDao {
 
     @Query("SELECT * FROM imported_waypoint WHERE track_id = :trackId ORDER BY id")
     suspend fun waypoints(trackId: Long): List<ImportedWaypointEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM imported_track WHERE recording_id = :recordingId)")
+    suspend fun hasRecording(recordingId: Long): Boolean
+
+    @Query("UPDATE imported_track SET favorite = :favorite WHERE id = :id")
+    suspend fun setFavorite(id: Long, favorite: Boolean)
+
+    @Query("UPDATE imported_track SET hidden = :hidden WHERE id = :id")
+    suspend fun setHidden(id: Long, hidden: Boolean)
 
     @Query("UPDATE imported_track SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String)

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,7 +16,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +49,7 @@ import io.github.clement83.sillage.offline.CatalogState
 import io.github.clement83.sillage.offline.OfflineMaps
 import io.github.clement83.sillage.offline.OfflineRegion
 import io.github.clement83.sillage.ui.appContainer
+import io.github.clement83.sillage.ui.components.SillageLoader
 import kotlinx.coroutines.launch
 
 /** Offline maps (#1729): what is on the phone, what the server offers, and how to download. */
@@ -110,7 +111,7 @@ fun OfflineMapsScreen(onBack: () -> Unit) {
 
             Text(stringResource(R.string.offline_regions), style = MaterialTheme.typography.titleSmall)
             when (val c = catalog) {
-                null -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                null -> SillageLoader(Modifier.align(Alignment.CenterHorizontally).size(48.dp))
                 CatalogState.NoAccount -> Text(stringResource(R.string.offline_error_account), style = MaterialTheme.typography.bodyMedium)
                 CatalogState.Unreachable -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.offline_unreachable), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -285,7 +286,7 @@ fun DownloadDialog(name: String, wifiOnly: Boolean, estimate: suspend () -> Long
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    measuring -> CircularProgressIndicator()
+                    measuring -> SillageLoader()
                     size != null -> Text(stringResource(R.string.offline_confirm_size, Formatter.formatShortFileSize(context, size!!)))
                 }
                 if (wifiOnly) Text(stringResource(R.string.offline_confirm_wifi))

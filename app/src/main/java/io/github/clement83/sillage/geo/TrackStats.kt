@@ -28,6 +28,14 @@ class TrackStats(
     var elevationGainM = 0.0
         private set
 
+    /** Descent, counted like [elevationGainM]. */
+    var elevationLossM = 0.0
+        private set
+
+    /** Cleaned altitude at the last fix; null while the receiver warms up or without altitude. */
+    var altitudeM: Double? = null
+        private set
+
     private var anchor: Fix? = null
     private var elevationRef: Double? = null
     private var segmentStart: Long? = null
@@ -42,6 +50,7 @@ class TrackStats(
             segmentStart = null
             recentAlts.clear()
             smoothedAlt = null
+            altitudeM = null
         }
         if (segmentStart == null) segmentStart = fix.time
         val a = anchor
@@ -54,7 +63,9 @@ class TrackStats(
                 anchor = fix
             }
         }
-        fix.alt?.let { raw -> cleanAltitude(fix.time, raw) }?.let { alt ->
+        val clean = fix.alt?.let { raw -> cleanAltitude(fix.time, raw) }
+        altitudeM = clean
+        clean?.let { alt ->
             val ref = elevationRef
             when {
                 ref == null -> elevationRef = alt
@@ -62,7 +73,10 @@ class TrackStats(
                     elevationGainM += alt - ref
                     elevationRef = alt
                 }
-                alt < ref - climbThresholdM -> elevationRef = alt
+                alt < ref - climbThresholdM -> {
+                    elevationLossM += ref - alt
+                    elevationRef = alt
+                }
             }
         }
     }

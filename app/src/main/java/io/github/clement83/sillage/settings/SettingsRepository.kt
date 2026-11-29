@@ -86,7 +86,15 @@ class SettingsRepository(context: Context) {
         store.edit { it[STATS_VERSION] = version }
     }
 
+    /** The rides recorded before #1803 were added to the Tracks screen. */
+    val pastRidesTracked: Flow<Boolean> = store.data.map { it[PAST_RIDES_TRACKED] ?: false }
+
+    suspend fun setPastRidesTracked() {
+        store.edit { it[PAST_RIDES_TRACKED] = true }
+    }
+
     private companion object {
+        val PAST_RIDES_TRACKED = booleanPreferencesKey("past_rides_tracked")
         val STATS_VERSION = intPreferencesKey("stats_version")
         val SMOOTH_TRACK = booleanPreferencesKey("smooth_track")
         val OFF_TRACK_ALERT = booleanPreferencesKey("off_track_alert")

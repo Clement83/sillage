@@ -30,6 +30,9 @@
     <string name="stat_time">Durée</string>
     <string name="stat_distance">Distance</string>
     <string name="stat_climb">D+</string>
+    <string name="stat_average">Moyenne</string>
+    <string name="stat_moving">En mouvement</string>
+    <string name="stat_descent">D-</string>
     <string name="recording_start">Enregistrer</string>
     <string name="recording_pause">Pause</string>
     <string name="recording_resume">Reprendre</string>
@@ -76,8 +79,13 @@
     <string name="settings_lockscreen_title">Écran de verrouillage</string>
     <string name="settings_lockscreen_switch">Afficher la carte pendant un enregistrement</string>
     <string name="nav_tracks">Traces</string>
-    <string name="tracks_title">Traces importées</string>
-    <string name="tracks_empty">Aucune trace. Importe un fichier GPX ou KML, ou partage-le vers Sillage.</string>
+    <string name="tracks_title">Traces</string>
+    <string name="tracks_empty">Aucune trace. Enregistre une sortie ou importe un fichier GPX ou KML.</string>
+    <string name="tracks_hidden">Cachées (%1$d)</string>
+    <string name="track_favorite">Ajouter aux favoris</string>
+    <string name="track_unfavorite">Retirer des favoris</string>
+    <string name="track_hide">Cacher la trace</string>
+    <string name="track_unhide">Afficher la trace</string>
     <string name="tracks_import">Importer</string>
     <string name="import_done">Trace importée</string>
     <string name="import_error_too_large">Fichier trop gros (20 Mo maximum).</string>
@@ -89,6 +97,7 @@
     <string name="rename">Renommer</string>
     <string name="track_delete_title">Supprimer cette trace ?</string>
     <string name="track_delete_body">Le fichier d\'origine est conservé.</string>
+    <string name="track_delete_body_ride">Ta sortie reste dans l\'historique.</string>
     <string name="profile_none">Pas d\'altitude dans ce fichier : pas de profil.</string>
     <string name="scan_hint">Vise le QR code d\'une sortie ou de ton compte singletrack.</string>
     <string name="scan_camera_denied">Pour scanner, autorise l\'appareil photo dans les réglages.</string>
